@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Kelulusan Siswa Kelas 6 SD</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .bg-custom { background-size: cover; background-position: center; background-repeat: no-repeat; transition: all 0.5s ease; }
+        
+        /* Style Khusus Cetak SKL agar Rapi dan Presisi */
+        .cetak-window {
+            font-family: 'Times New Roman', Times, serif;
+            color: #000000;
+            background: #ffffff;
+            line-height: 1.5;
+        }
+        .kop-line {
+            border-bottom: 4px solid #000000;
+            position: relative;
+            margin-top: 4px;
+        }
+        .kop-line::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: -3px;
+            border-bottom: 1px solid #000000;
+        }
+    </style>
+</head>
+<body id="bodyBg" class="bg-custom bg-slate-100 min-h-screen flex flex-col justify-between">
+
+    <header class="p-4 flex justify-between items-center bg-white/90 backdrop-blur shadow-md sticky top-0 z-50">
+        <div class="flex items-center gap-4">
+            <img id="logoSekolah" src="https://via.placeholder.com/80?text=LOGO+SD" alt="Logo" class="w-12 h-12 object-contain rounded">
+            <h1 class="text-lg font-bold text-slate-800 hidden md:block">PENGUMUMAN KELULUSAN KELAS 6</h1>
+        </div>
+        <button onclick="openAdminAuth()" class="bg-slate-200 hover:bg-slate-300 p-2 px-4 rounded-full transition flex items-center gap-2 text-slate-700 font-semibold">
+            <i class="fa-solid fa-gear"></i> <span class="hidden sm:inline">Pengaturan</span>
+        </button>
+    </header>
+
+    <main class="flex-grow flex items-center justify-center p-4">
+        
+        <div id="loginSection" class="bg-white/95 p-8 rounded-2xl shadow-2xl max-w-md w-full border border-slate-200">
+            <div class="text-center mb-6">
+                <i class="fa-solid fa-user-graduate text-indigo-500 text-5xl mb-3"></i>
+                <h2 class="text-2xl font-extrabold text-slate-800">Login Siswa</h2>
+                <p class="text-sm text-slate-500">Masukkan NPSN dan NIS Anda</p>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-600 mb-1 ml-1">NPSN Sekolah</label>
+                    <input type="text" id="usernameInput" class="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition" placeholder="Contoh: 123456">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-600 mb-1 ml-1">Password (NIS)</label>
+                    <input type="password" id="passwordInput" class="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition" placeholder="Format: Nomor Induk Sekolah">
+                </div>
+                <button onclick="handleLogin()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl shadow-lg transition-all active:scale-95">
+                    LIHAT STATUS KELULUSAN
+                </button>
+            </div>
+        </div>
+
+        <div id="resultSection" class="bg-white p-8 rounded-2xl shadow-2xl max-w-xl w-full hidden border border-slate-200">
+            <div class="text-center border-b pb-4 mb-6">
+                <h2 class="text-2xl font-black text-slate-800 uppercase tracking-tight">Keterangan Kelulusan</h2>
+            </div>
+            <div class="space-y-4 text-slate-700 text-lg">
+                <div class="flex justify-between border-b border-slate-100 pb-2"><strong>Nama Sekolah</strong> <span id="resSekolah" class="text-right font-semibold">-</span></div>
+                <div class="flex justify-between border-b border-slate-100 pb-2"><strong>Nama Siswa</strong> <span id="resNama" class="text-right">-</span></div>
+                <div class="flex justify-between border-b border-slate-100 pb-2"><strong>NISN</strong> <span id="resNisn" class="text-right">-</span></div>
+                <div class="flex justify-between border-b border-slate-100 pb-2"><strong>Tempat, Tgl Lahir</strong> <span id="resTtl" class="text-right">-</span></div>
+            </div>
+            
+            <div class="my-8 p-6 rounded-2xl bg-slate-50 border-2 border-dashed border-slate-300 text-center">
+                <p class="text-sm font-bold text-slate-400 uppercase tracking-widest mb-1">Dinyatakan</p>
+                <h3 id="resStatus" class="text-5xl font-black tracking-tight"></h3>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <button onclick="logout()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-3 rounded-xl transition">
+                    KEMBALI
+                </button>
+                <button onclick="cetakPDF()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl shadow-md transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-file-pdf"></i> CETAK PDF / SKL
+                </button>
+            </div>
+        </div>
+
+        <div id="adminModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden flex items-center justify-center z-[100] p-4">
+            <div id="adminLoginForm" class="bg-white p-8 rounded-2xl shadow-2xl max-w-sm w-full">
+                <h2 class="text-xl font-bold mb-4 flex items-center gap-2"><i class="fa-solid fa-lock text-red-500"></i> Admin Access</h2>
+                <input type="text" id="adminUser" placeholder="User Admin" class="w-full px-4 py-2 border rounded-lg mb-3 outline-none focus:border-red-500">
+                <input type="password" id="adminPass" placeholder="Password Admin" class="w-full px-4 py-2 border rounded-lg mb-4 outline-none focus:border-red-500">
+                <div class="flex gap-2">
+                    <button onclick="closeAdminModal()" class="flex-1 bg-slate-200 py-2 rounded-lg font-bold">Batal</button>
+                    <button onclick="loginAdmin()" class="flex-1 bg-red-600 text-white py-2 rounded-lg font-bold">Masuk</button>
+                </div>
+            </div>
+
+            <div id="adminSettingsPanel" class="bg-white p-8 rounded-2xl shadow-2xl max-w-2xl w-full hidden max-h-[90vh] overflow-y-auto">
+                <div class="flex justify-between items-center mb-6 border-b pb-4">
+                    <h2 class="text-2xl font-black text-slate-800"><i class="fa-solid fa-sliders text-indigo-500"></i> PENGATURAN SISTEM</h2>
+                    <button onclick="closeAdminModal()" class="text-slate-400 hover:text-red-500"><i class="fa-solid fa-circle-xmark text-2xl"></i></button>
+                </div>
+
+                <div class="space-y-6">
+                    <div class="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
+                        <h3 class="font-bold text-slate-800 flex items-center gap-2 mb-1"><i class="fa-solid fa-school"></i> Informasi Instansi & Penandatangan</h3>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Dinas Pendidikan (Kop Baris 2)</label>
+                            <input type="text" id="cfgDinas" value="DINAS PENDIDIKAN KOTA SEMARANG" class="w-full px-3 py-2 border rounded-lg text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Sekolah (Kop Baris 3)</label>
+                            <input type="text" id="cfgSekolah" value="SD CANDI 01" class="w-full px-3 py-2 border rounded-lg text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Alamat Sekolah & Kontak (Kop Baris 4)</label>
+                            <input type="text" id="cfgAlamat" value="Jl. Mataramh No. 827, Telp (024) 8442710, Email: sdn,candi.01.02@gmail.com" class="w-full px-3 py-2 border rounded-lg text-sm outline-none">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Tempat & Tanggal Surat</label>
+                                <input type="text" id="cfgTempatTgl" value="Semarang, 02 Juni 2026" class="w-full px-3 py-2 border rounded-lg text-sm outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Tahun Pelajaran</label>
+                                <input type="text" id="cfgTapel" value="2025/2026" class="w-full px-3 py-2 border rounded-lg text-sm outline-none">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Kepala Sekolah</label>
+                                <input type="text" id="cfgKepsek" value="BUDI SANTOSO, S.Pd., M.Pd." class="w-full px-3 py-2 border rounded-lg text-sm outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">NIP Kepala Sekolah</label>
+                                <input type="text" id="cfgNip" value="19750817 200212 1 003" class="w-full px-3 py-2 border rounded-lg text-sm outline-none">
+                            </div>
+                        </div>
+                        <button onclick="saveSchoolConfig()" class="bg-slate-800 text-white text-xs font-bold px-4 py-2 rounded hover:bg-slate-900 transition">Simpan Info Sekolah</button>
+                    </div>
+
+                    <div class="p-4 bg-indigo-50 rounded-xl border border-indigo-100">
+                        <h3 class="font-bold text-indigo-900 flex items-center gap-2 mb-2"><i class="fa-solid fa-file-excel"></i> Impor Data Siswa (.xls / .xlsx)</h3>
+                        <p class="text-xs text-indigo-600 mb-3 font-semibold uppercase">Kolom wajib: npsn, password, nama, nisn, ttl, status</p>
+                        <input type="file" id="excelFile" accept=".xls, .xlsx" class="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:bg-indigo-600 file:text-white cursor-pointer"/>
+                    </div>
+
+                    <div class="p-4 bg-emerald-50 rounded-xl border border-emerald-100">
+                        <h3 class="font-bold text-emerald-900 flex items-center gap-2 mb-2"><i class="fa-solid fa-image"></i> Ganti Logo Sekolah</h3>
+                        <input type="file" onchange="uploadFile(event, 'logoSekolah')" accept="image/*" class="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:bg-emerald-600 file:text-white cursor-pointer"/>
+                    </div>
+
+                    <div class="p-4 bg-amber-50 rounded-xl border border-amber-100">
+                        <h3 class="font-bold text-amber-900 flex items-center gap-2 mb-2"><i class="fa-solid fa-panorama"></i> Ganti Background Aplikasi</h3>
+                        <input type="file" onchange="uploadFile(event, 'bgAplikasi')" accept="image/*" class="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:bg-amber-600 file:text-white cursor-pointer"/>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <div style="display: none;">
+        <div id="surat-pdf" class="cetak-window" style="padding: 40px 50px; width: 750px;">
+            
+            <table style="width: 100%; border-collapse: collapse; margin-bottom: 5px;">
+                <tr>
+                    <td style="width: 15%; text-align: center; vertical-align: middle;">
+                        <img id="pdfLogo" src="https://via.placeholder.com/80?text=LOGO+SD" style="width: 85px; height: 85px; object-contain: fill;">
+                    </td>
+                    <td style="width: 85%; text-align: center; vertical-align: middle; padding-left: 10px;">
+                        <h4 style="margin: 0; font-size: 14px; font-weight: bold; text-transform: uppercase; tracking-wide: 1px;">PEMERINTAH KABUPATEN / KOTA DEMAK</h4>
+                        <h3 id="pdfDinas" style="margin: 2px 0 0 0; font-size: 15px; font-weight: bold; text-transform: uppercase;">DINAS PENDIDIKAN, KEBUDAYAAN, KEPEMUDAAN DAN OLAHRAGA</h3>
+                        <h2 id="pdfNamaSekolahKop" style="margin: 2px 0 0 0; font-size: 19px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px;">SD NEGERI UTAMA DEMAK</h2>
+                        <p id="pdfAlamatKop" style="margin: 4px 0 0 0; font-size: 11px; font-style: italic;">Jl. Sultan Fatah No. 12, Telp (0291) 685123, Email: sdnutamademak@sch.id</p>
+                    </td>
+                </tr>
+            </table>
+            
+            <div class="kop-line"></div>
+            
+            <div style="text-align: center; margin-top: 30px; margin-bottom: 25px;">
+                <h3 style="margin: 0; font-size: 18px; font-weight: bold; text-decoration: underline; text-transform: uppercase; letter-spacing: 1px;">SURAT KETERANGAN LULUS</h3>
+                <p style="margin: 3px 0 0 0; font-size: 13px;">Nomor: 421.2/045/SKL/<span id="pdfTapelSurat">2026</span></p>
+            </div>
+            
+            <p style="text-align: justify; font-size: 13px; text-indent: 40px; margin-bottom: 15px;">
+                Yang bertanda tangan di bawah ini, Kepala Sekolah Dasar Negeri Utama Demak, Kabupaten Demak, Provinsi Jawa Tengah, menerangkan bahwa siswa berikut ini:
+            </p>
+            
+            <table style="width: 85%; margin: 15px auto; border-collapse: collapse; font-size: 13.5px;">
+                <tr>
+                    <td style="width: 35%; padding: 6px 0; vertical-align: top;">Nama Lengkap</td>
+                    <td style="width: 3%; padding: 6px 0; vertical-align: top;">:</td>
+                    <td id="pdfNama" style="width: 62%; padding: 6px 0; font-weight: bold; text-transform: uppercase; tracking-wide: 0.5px;">-</td>
+                </tr>
+                <tr>
+                    <td style="padding: 6px 0; vertical-align: top;">Nomor Induk Siswa Nasional (NISN)</td>
+                    <td style="padding: 6px 0; vertical-align: top;">:</td>
+                    <td id="pdfNisn" style="padding: 6px 0;">-</td>
+                </tr>
+                <tr>
+                    <td style="padding: 6px 0; vertical-align: top;">Tempat, Tanggal Lahir</td>
+                    <td style="padding: 6px 0; vertical-align: top;">:</td>
+                    <td id="pdfTtl" style="padding: 6px 0;">-</td>
+                </tr>
+            </table>
+
+            <p style="text-align: justify; font-size: 13px; margin-top: 20px; margin-bottom: 15px;">
+                Berdasarkan hasil rapat pleno Dewan Guru mengenai kelulusan siswa kelas VI tahun pelajaran <span id="pdfTapelPernyataan">2025/2026</span>, yang bersangkutan dinyatakan:
+            </p>
+            
+            <div style="text-align: center; margin: 20px auto; width: 220px; border: 3px solid #000000; padding: 12px 0; background-color: #fcfcfc;">
+                <h1 id="pdfStatus" style="margin: 0; font-size: 26px; font-weight: bold; letter-spacing: 3px; text-transform: uppercase;">-</h1>
+            </div>
+
+            <p style="text-align: justify; font-size: 13px; text-indent: 40px; margin-top: 20px; margin-bottom: 40px;">
+                Demikian Surat Keterangan Lulus ini diberikan kepada yang bersangkutan untuk dapat dipergunakan sebagaimana mestinya dan sebagai bukti pemenuhan administrasi pendidikan selanjutnya.
+            </p>
+
+            <table style="width: 100%; border-collapse: collapse; margin-top: 20px;">
+                <tr>
+                    <td style="width: 60%;"></td>
+                    <td style="width: 40%; font-size: 13px; text-align: left; padding-left: 20px;">
+                        <p style="margin: 0;" id="pdfTempatTgl">Demak, 15 Juni 2026</p>
+                        <p style="margin: 3px 0 85px 0;">Kepala Sekolah,</p>
+                        <p style="margin: 0; font-weight: bold; text-decoration: underline; text-transform: uppercase;" id="pdfNamaKepsek">SRI HENI SUSILOWATI, S.Pd., M.Pd.</p>
+                        <p style="margin: 2px 0 0 0;">NIP. <span id="pdfNipKepsek">19660803 198806 2 002</span></p>
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+    <footer class="p-4 text-center text-[10px] uppercase font-bold tracking-widest text-slate-400 bg-white/50 backdrop-blur">
+        Sistem Pengumuman Kelulusan Online &copy; 2026
+    </footer>
+
+    <script>
+        // Dummy default data jika admin belum upload Excel
+        const defaultSiswa = [
+            { npsn: "123456", password: "17082014", nama: "Ahmad Fauzi", nisn: "0145236711", ttl: "Demak, 17 Agustus 2014", status: "LULUS" },
+            { npsn: "123456", password: "02052014", nama: "Siti Aminah", nisn: "0148976522", ttl: "Semarang, 2 Mei 2014", status: "LULUS" }
+        ];
+
+        // Konfigurasi default Instansi
+        const defaultConfig = {
+            dinas: "DINAS PENDIDIKAN KOTA SEMARANG",
+            sekolah: "SD NEGERI CANDI 01",
+            alamat: "Jl. Mataram No. 827, Telp (024) 8442710, Email: sdn.candi.01.02@gmail.com",
+            tempatTgl: "Semarang, 02 Juni 2026",
+            tapel: "2025/2026",
+            kepsek: "SRI HENI SUSILOWATI, S.Pd., M.Pd.",
+            nip: "19660803 198806 2 002"
+        };
+
+        document.addEventListener("DOMContentLoaded", () => {
+            if (!localStorage.getItem("dataSiswa")) {
+                localStorage.setItem("dataSiswa", JSON.stringify(defaultSiswa));
+            }
+            if (!localStorage.getItem("schoolConfig")) {
+                localStorage.setItem("schoolConfig", JSON.stringify(defaultConfig));
+            }
+            loadKustomisasi();
+            initExcelListener();
+            applyConfigToInputs();
+        });
+
+        function loadKustomisasi() {
+            const logo = localStorage.getItem("logoSekolah");
+            const bg = localStorage.getItem("bgAplikasi");
+            const conf = JSON.parse(localStorage.getItem("schoolConfig")) || defaultConfig;
+
+            if (logo) {
+                document.getElementById("logoSekolah").src = logo;
+                document.getElementById("pdfLogo").src = logo;
+            }
+            if (bg) {
+                document.getElementById("bodyBg").style.backgroundImage = `url('${bg}')`;
+            }
+            document.getElementById("resSekolah").innerText = conf.sekolah;
+        }
+
+        function applyConfigToInputs() {
+            const conf = JSON.parse(localStorage.getItem("schoolConfig")) || defaultConfig;
+            document.getElementById("cfgDinas").value = conf.dinas;
+            document.getElementById("cfgSekolah").value = conf.sekolah;
+            document.getElementById("cfgAlamat").value = conf.alamat;
+            document.getElementById("cfgTempatTgl").value = conf.tempatTgl;
+            document.getElementById("cfgTapel").value = conf.tapel;
+            document.getElementById("cfgKepsek").value = conf.kepsek;
+            document.getElementById("cfgNip").value = conf.nip;
+        }
+
+        function saveSchoolConfig() {
+            const newConfig = {
+                dinas: document.getElementById("cfgDinas").value,
+                sekolah: document.getElementById("cfgSekolah").value,
+                alamat: document.getElementById("cfgAlamat").value,
+                tempatTgl: document.getElementById("cfgTempatTgl").value,
+                tapel: document.getElementById("cfgTapel").value,
+                kepsek: document.getElementById("cfgKepsek").value,
+                nip: document.getElementById("cfgNip").value
+            };
+            localStorage.setItem("schoolConfig", JSON.stringify(newConfig));
+            loadKustomisasi();
+            alert("Informasi Instansi Sekolah berhasil diperbarui!");
+        }
+
+        // CONTROL MODAL ADMIN
+        function openAdminAuth() {
+            document.getElementById("adminModal").classList.remove("hidden");
+            document.getElementById("adminLoginForm").classList.remove("hidden");
+            document.getElementById("adminSettingsPanel").classList.add("hidden");
+        }
+
+        function loginAdmin() {
+            const u = document.getElementById("adminUser").value;
+            const p = document.getElementById("adminPass").value;
+            if (u === "admin" && p === "admin1234") {
+                document.getElementById("adminLoginForm").classList.add("hidden");
+                document.getElementById("adminSettingsPanel").classList.remove("hidden");
+            } else {
+                alert("Kombinasi User & Password Admin Salah!");
+            }
+        }
+
+        function closeAdminModal() {
+            document.getElementById("adminModal").classList.add("hidden");
+            document.getElementById("adminUser").value = "";
+            document.getElementById("adminPass").value = "";
+        }
+
+        // SISWA LOGIN & OUTPUT INTERFACE
+        let activeSiswa = null;
+        function handleLogin() {
+            const user = document.getElementById("usernameInput").value.trim();
+            const pass = document.getElementById("passwordInput").value.trim();
+            const dataSiswa = JSON.parse(localStorage.getItem("dataSiswa"));
+            
+            const match = dataSiswa.find(s => s.npsn == user && s.password == pass);
+
+            if (match) {
+                activeSiswa = match;
+                document.getElementById("resNama").innerText = match.nama;
+                document.getElementById("resNisn").innerText = match.nisn;
+                document.getElementById("resTtl").innerText = match.ttl;
+                
+                const el = document.getElementById("resStatus");
+                el.innerText = match.status.toUpperCase();
+                el.className = `text-5xl font-black tracking-tight mt-2 ${match.status.toUpperCase() === 'LULUS' ? 'text-green-600' : 'text-red-600'}`;
+
+                document.getElementById("loginSection").classList.add("hidden");
+                document.getElementById("resultSection").classList.remove("hidden");
+            } else {
+                alert("Data tidak ditemukan! Harap periksa kembali NPSN dan Password.");
+            }
+        }
+
+        function logout() {
+            document.getElementById("loginSection").classList.remove("hidden");
+            document.getElementById("resultSection").classList.add("hidden");
+            document.getElementById("usernameInput").value = "";
+            document.getElementById("passwordInput").value = "";
+            activeSiswa = null;
+        }
+
+        // XLS INTEGRATION
+        function initExcelListener() {
+            document.getElementById('excelFile').addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const workbook = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+                    const rawData = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]]);
+                    localStorage.setItem("dataSiswa", JSON.stringify(rawData));
+                    alert(`Berhasil mengimpor ${rawData.length} data siswa dari file excel.`);
+                };
+                reader.readAsArrayBuffer(file);
+            });
+        }
+
+        function uploadFile(event, key) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                localStorage.setItem(key, e.target.result);
+                loadKustomisasi();
+                alert("Kustomisasi visual berhasil diterapkan!");
+            };
+            reader.readAsDataURL(event.target.files[0]);
+        }
+
+        // GENERATE PDF - SKL LAYOUT FIXED
+        function cetakPDF() {
+            if (!activeSiswa) return;
+
+            const config = JSON.parse(localStorage.getItem("schoolConfig")) || defaultConfig;
+
+            // Injeksi data dinamis konfigurasi sekolah ke template Kop & TTD PDF
+            document.getElementById("pdfDinas").innerText = config.dinas.toUpperCase();
+            document.getElementById("pdfNamaSekolahKop").innerText = config.sekolah.toUpperCase();
+            document.getElementById("pdfAlamatKop").innerText = config.alamat;
+            document.getElementById("pdfTapelSurat").innerText = config.tapel.split('/')[1] || "2026";
+            document.getElementById("pdfTapelPernyataan").innerText = config.tapel;
+            document.getElementById("pdfTempatTgl").innerText = config.tempatTgl;
+            document.getElementById("pdfNamaKepsek").innerText = config.kepsek.toUpperCase();
+            document.getElementById("pdfNipKepsek").innerText = config.nip;
+
+            // Injeksi data siswa
+            document.getElementById("pdfNama").innerText = activeSiswa.nama;
+            document.getElementById("pdfNisn").innerText = activeSiswa.nisn;
+            document.getElementById("pdfTtl").innerText = activeSiswa.ttl;
+            document.getElementById("pdfStatus").innerText = activeSiswa.status.toUpperCase();
+
+            // Atur gaya teks status pada PDF
+            const pdfStatusEl = document.getElementById("pdfStatus");
+            if(activeSiswa.status.toUpperCase() === 'LULUS') {
+                pdfStatusEl.style.color = '#16a34a'; // Hijau tua formal
+            } else {
+                pdfStatusEl.style.color = '#dc2626'; // Merah tua formal
+            }
+
+            const element = document.getElementById('surat-pdf');
+            
+            // Konfigurasi html2pdf agar hasil pas di satu halaman cetak penuh (A4/Letter)
+            const opt = {
+                margin:       [0.4, 0.4, 0.4, 0.4], // Margin seimbang
+                filename:     `SKL_${activeSiswa.nama.replace(/\s+/g, '_')}.pdf`,
+                image:        { type: 'jpeg', quality: 0.99 },
+                html2canvas:  { scale: 2, logging: false, useCORS: true },
+                jsPDF:        { unit: 'in', format: 'letter', orientation: 'portrait' }
+            };
+
+            // Eksekusi Konversi
+            html2pdf().set(opt).from(element).save();
+        }
+    </script>
+</body>
+</html>
